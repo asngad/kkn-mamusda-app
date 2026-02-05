@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KKN MAMUSDA UNUGHA</title>
+    
+    <!-- 1. DETEKSI ERROR & TIMEOUT (Agar tidak loading selamanya) -->
+    <script>
+      // Global Error Handler
+      window.onerror = function(msg, url, line) {
+        document.getElementById('loading-status').innerHTML = 
+          `<div style="color:red; background:#fee2e2; padding:15px; border-radius:8px; margin-top:20px;">
+             <strong>Terjadi Kesalahan:</strong><br>${msg}<br><small>Line: ${line}</small>
+             <br><button onclick="window.location.reload()" style="margin-top:10px; padding:5px 10px; cursor:pointer;">Muat Ulang Halaman</button>
+           </div>`;
+        document.getElementById('loading-spinner').style.display = 'none';
+        return false;
+      };
+
+      // Timeout Handler (Jika loading > 10 detik)
+      setTimeout(function() {
+        const root = document.getElementById('root');
+        // Cek jika root masih kosong (berarti React belum masuk)
+        if (root && root.innerHTML.trim() === "") {
+             document.getElementById('loading-status').innerHTML += 
+             `<div style="color:#d97706; margin-top:15px; font-size:12px;">
+                Waktu memuat terlalu lama. Koneksi internet mungkin lambat.<br>
+                <button onclick="window.location.reload()" style="margin-top:5px; padding:5px 10px; border:1px solid #ccc; background:white; cursor:pointer; border-radius:4px;">Coba Refresh</button>
+              </div>`;
+        }
+      }, 10000); // 10 Detik
+    </script>
+
+    <!-- 2. Load Library (Menggunakan unpkg yang standar) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- 3. Load Icons (Versi UMD yang Kompatibel dengan Browser) -->
+    <script src="https://unpkg.com/lucide-react@0.263.1/dist/umd/lucide-react.min.js"></script>
+
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Playfair+Display:wght@700&display=swap');
+      body { font-family: 'Inter', sans-serif; }
+      .font-serif { font-family: 'Playfair Display', serif; }
+      .animate-fade-in { animation: fadeIn 0.5s ease-out; }
+      .animate-slide-up { animation: slideUp 0.5s ease-out; }
+      @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+      
+      /* Loading Spinner */
+      .loader { border: 4px solid #f3f3f3; border-top: 4px solid #10b981; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 0 auto 15px auto; }
+      @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+    
+    <!-- LAYAR LOADING MANUAL (Akan ditimpa oleh React) -->
+    <div id="loading-layer" style="position:fixed; top:0; left:0; width:100%; height:100%; background:#f8fafc; z-index:9999; display:flex; justify-content:center; align-items:center;">
+        <div style="text-align: center; max-width: 400px; padding: 20px;">
+            <div id="loading-spinner" class="loader"></div>
+            <h2 style="color: #064e3b; font-weight: bold; font-size: 1.25rem; margin-bottom: 0.5rem;">KKN MAMUSDA</h2>
+            <p style="color: #64748b; font-size: 0.875rem;">Sedang menyiapkan aplikasi...</p>
+            <div id="loading-status"></div>
+        </div>
+    </div>
+
+    <!-- CONTAINER UTAMA REACT -->
+    <div id="root"></div>
+
+    <!-- SCRIPT APLIKASI -->
+    <script type="text/babel">
+        // --- 1. SETUP ENV & SAFETY CHECKS ---
+        const { useState, useEffect } = React;
+        
+        // Safety Check: Ambil Lucide Icons dengan aman
+        // Jika gagal load, ganti dengan komponen kosong agar tidak error
+        const LucideIcons = window.lucideReact || {};
+        
+        // Fungsi Helper untuk render icon dengan aman
+        const Icon = ({ name, ...props }) => {
+            const IconComponent = LucideIcons[name];
+            if (!IconComponent) return <span style={{fontSize:'10px', color:'#ccc'}}>{name}</span>; // Fallback jika icon gagal
+            return <IconComponent {...props} />;
+        };
+
+        // --- 2. KOMPONEN UTAMA (APP) ---
+        function App() {
+            const [activeTab, setActiveTab] = useState('home');
+            const [isMenuOpen, setIsMenuOpen] = useState(false);
+            const [notification, setNotification] = useState(null);
+
+            // Hilangkan layar loading manual setelah React siap
+            useEffect(() => {
+                const loader = document.getElementById('loading-layer');
+                if(loader) loader.style.display = 'none';
+            }, []);
+
+            const showNotification = (message, type = 'success') => {
+                setNotification({ message, type });
+                setTimeout(() => setNotification(null), 5000);
+            };
+
+            const renderContent = () => {
+                switch (activeTab) {
+                    case 'home': return <Home setActiveTab={setActiveTab} />;
+                    case 'daftar': return <RegistrationForm showNotification={showNotification} setActiveTab={setActiveTab} />;
+                    case 'deskripsi': return <DescriptionLogbook showNotification={showNotification} />;
+                    case 'panduan': return <GuideBook />;
+                    default: return <Home setActiveTab={setActiveTab} />;
+                }
+            };
+
+            return (
+                <div className="min-h-screen flex flex-col">
+                    {/* Navbar */}
+                    <nav className="sticky top-0 z-50 bg-emerald-900 text-white shadow-xl border-b border-emerald-700">
+                        <div className="container mx-auto px-4 py-3 flex justify-between items-center">
+                            <div className="flex items-center space-x-3 cursor-pointer" onClick={() => setActiveTab('home')}>
+                                <div className="bg-white p-2 rounded-xl shadow-lg">
+                                    <Icon name="Globe" className="w-6 h-6 text-emerald-800" />
+                                </div>
+                                <div>
+                                    <h1 className="text-xl font-extrabold tracking-tight font-serif">KKN MAMUSDA</h1>
+                                    <p className="text-[10px] text-emerald-200 uppercase tracking-widest font-medium">UNUGHA Science Center</p>
+                                </div>
+                            </div>
+                            <div className="hidden md:flex space-x-1 bg-emerald-800/50 p-1 rounded-xl backdrop-blur-sm">
+                                <NavButton label="Beranda" id="home" activeTab={activeTab} onClick={setActiveTab} />
+                                <NavButton label="Panduan" id="panduan" activeTab={activeTab} onClick={setActiveTab} />
+                                <NavButton label="Daftar KKN" id="daftar" activeTab={activeTab} onClick={setActiveTab} highlight />
+                                <NavButton label="Logbook" id="deskripsi" activeTab={activeTab} onClick={setActiveTab} />
+                            </div>
+                            <button className="md:hidden text-white" onClick={() => setIsMenuOpen(!isMenuOpen)}>
+                                <Icon name={isMenuOpen ? "X" : "Menu"} />
+                            </button>
+                        </div>
+                        {isMenuOpen && (
+                            <div className="md:hidden bg-emerald-950 p-4 space-y-2 border-t border-emerald-800">
+                                <MobileNavButton label="Beranda" id="home" onClick={(id) => { setActiveTab(id); setIsMenuOpen(false); }} />
+                                <MobileNavButton label="Panduan" id="panduan" onClick={(id) => { setActiveTab(id); setIsMenuOpen(false); }} />
+                                <MobileNavButton label="Daftar KKN" id="daftar" onClick={(id) => { setActiveTab(id); setIsMenuOpen(false); }} />
+                                <MobileNavButton label="Logbook" id="deskripsi" onClick={(id) => { setActiveTab(id); setIsMenuOpen(false); }} />
+                            </div>
+                        )}
+                    </nav>
+
+                    <main className="container mx-auto px-4 py-8 flex-grow">
+                        {renderContent()}
+                    </main>
+
+                    <footer className="bg-slate-900 text-slate-300 py-10 border-t-4 border-emerald-500 mt-auto">
+                        <div className="container mx-auto px-4 text-center">
+                            <div className="flex justify-center mb-6 space-x-4">
+                                <Icon name="Atom" className="w-8 h-8 text-emerald-400 opacity-80" />
+                                <Icon name="Heart" className="w-8 h-8 text-emerald-400 opacity-80" />
+                            </div>
+                            <p className="font-serif text-lg text-white font-bold">Lembaga Penelitian dan Pengabdian Masyarakat (LPPM)</p>
+                            <p className="text-sm mt-1 mb-4 text-emerald-100">Universitas Nahdlatul Ulama Al Ghazali Cilacap</p>
+                            <p className="text-xs text-slate-500">© 2026 KKN MAMUSDA. Berjiwa Santri, Berteknologi Sains.</p>
+                        </div>
+                    </footer>
+
+                    {notification && (
+                        <div className={`fixed bottom-6 right-6 px-6 py-4 rounded-xl shadow-2xl text-white transform transition-all duration-500 animate-slide-up z-50 flex items-center space-x-3 max-w-md
+                        ${notification.type === 'success' ? 'bg-gradient-to-r from-emerald-600 to-teal-600' : 'bg-gradient-to-r from-red-600 to-rose-600'}`}>
+                            <div className="bg-white/20 p-2 rounded-full">
+                                <Icon name={notification.type === 'success' ? "CheckCircle" : "X"} className="w-5 h-5" />
+                            </div>
+                            <div>
+                                <p className="font-bold text-sm">{notification.type === 'success' ? 'Berhasil!' : 'Gagal!'}</p>
+                                <p className="text-xs opacity-90">{notification.message}</p>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // --- 3. KOMPONEN LOGIKA GOOGLE SCRIPT ---
+        const submitToGoogle = (action, data, file = null) => {
+            return new Promise((resolve, reject) => {
+                const sendRequest = (fileData) => {
+                    const payload = { action, data, file: fileData };
+                    // Cek apakah berjalan di Apps Script Environment
+                    if (typeof google !== 'undefined' && google.script) {
+                        google.script.run
+                            .withSuccessHandler((response) => {
+                                if (response.success) resolve(response);
+                                else reject(new Error(response.message));
+                            })
+                            .withFailureHandler((error) => {
+                                reject(error);
+                            })
+                            .processApiCall(payload);
+                    } else {
+                        // Simulasi untuk testing (Jika dibuka diluar Google Script)
+                        console.log("Simulasi Kirim Data:", payload);
+                        setTimeout(() => resolve({success:true, message: "Simulasi Berhasil (Mode Dev)"}), 1000);
+                    }
+                };
+
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const content = e.target.result.split(',')[1];
+                        sendRequest({
+                            name: file.name,
+                            type: file.type,
+                            content: content
+                        });
+                    };
+                    reader.readAsDataURL(file);
+                } else {
+                    sendRequest(null);
+                }
+            });
+        };
+
+        // --- 4. SUB-KOMPONEN UI ---
+        function NavButton({ label, id, activeTab, onClick, highlight }) {
+            const isActive = activeTab === id;
+            return (
+                <button
+                    onClick={() => onClick(id)}
+                    className={`px-5 py-2 rounded-lg text-sm font-medium transition-all duration-300 relative overflow-hidden group
+                    ${isActive ? 'bg-white text-emerald-900 shadow-md' : 'text-emerald-100 hover:text-white hover:bg-emerald-800/50'}
+                    ${highlight && !isActive ? 'bg-emerald-700/50 text-emerald-50 border border-emerald-500/30' : ''}`}
+                >
+                    <span className="relative z-10">{label}</span>
+                </button>
+            );
+        }
+
+        function MobileNavButton({ label, id, onClick }) {
+            return (
+                <button onClick={() => onClick(id)} className="block w-full text-left px-4 py-3 text-emerald-100 hover:bg-emerald-900/50 hover:text-white rounded-lg transition-colors border-l-2 border-transparent hover:border-emerald-400">
+                    {label}
+                </button>
+            );
+        }
+
+        function Home({ setActiveTab }) {
+            return (
+                <div className="space-y-16 animate-fade-in pb-10">
+                    <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-emerald-900 via-teal-900 to-slate-900 text-white shadow-2xl p-8 md:p-20 text-center md:text-left isolate">
+                        <div className="absolute top-0 right-0 -mr-20 -mt-20 opacity-10"><Icon name="Globe" size={500} /></div>
+                        
+                        <div className="relative z-10 max-w-3xl">
+                            <div className="inline-flex items-center bg-white/10 backdrop-blur-md px-4 py-1.5 rounded-full text-sm font-bold tracking-wide mb-6 border border-white/20 shadow-inner">
+                                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 mr-3 animate-pulse shadow-[0_0_10px_rgba(52,211,153,0.8)]"></span>
+                                KKN MAMUSDA 2026
+                            </div>
+                            <h1 className="text-4xl md:text-7xl font-extrabold mb-6 leading-tight tracking-tight font-serif">
+                                Berjiwa Santri, <br/>
+                                <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 to-cyan-300">
+                                Berteknologi Sains.
+                                </span>
+                            </h1>
+                            <p className="text-xl text-emerald-100 mb-10 leading-relaxed font-light border-l-4 border-emerald-500 pl-6">
+                                Membangun peradaban desa dengan akhlak santri dan inovasi teknologi mendunia.
+                            </p>
+                            <div className="flex flex-col sm:flex-row gap-5">
+                                <button onClick={() => setActiveTab('daftar')} className="group px-8 py-4 bg-emerald-500 hover:bg-emerald-400 text-white font-bold rounded-2xl shadow-lg transition-all flex items-center justify-center gap-3">
+                                    Daftar Peserta <Icon name="ArrowRight" size={20} />
+                                </button>
+                                <button onClick={() => setActiveTab('panduan')} className="px-8 py-4 bg-white/10 border border-white/20 hover:bg-white/20 text-white font-semibold rounded-2xl backdrop-blur-sm transition-all">
+                                    Pelajari Panduan
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="grid md:grid-cols-4 gap-4">
+                        <StatCard value="Professional" label="Standar Kerja" color="bg-blue-500" />
+                        <StatCard value="Inspiratif" label="Dampak Sosial" color="bg-yellow-500" />
+                        <StatCard value="Santri" label="Karakter Utama" color="bg-emerald-500" />
+                        <StatCard value="Sains" label="Basis Solusi" color="bg-purple-500" />
+                    </div>
+
+                     <div className="grid md:grid-cols-3 gap-8">
+                        <FeatureCard icon={<Icon name="Atom" className="text-emerald-600" />} title="Sains Terintegrasi" desc="Menggabungkan ilmu agama (Naqli) dan ilmu sains (Aqli)." />
+                        <FeatureCard icon={<Icon name="Globe" className="text-teal-600" />} title="Berwawasan Mendunia" desc="Membawa isu global (SDGs) ke tingkat lokal desa." />
+                        <FeatureCard icon={<Icon name="Award" className="text-cyan-600" />} title="Sertifikasi Profesi" desc="Pengalaman KKN diakui setara 4 SKS praktikum." />
+                    </div>
+                </div>
+            );
+        }
+
+        function StatCard({ value, label, color }) {
+            return (
+                <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 text-center hover:shadow-md transition-all">
+                    <div className={`w-full h-1.5 ${color} rounded-full mb-3 mx-auto opacity-80`}></div>
+                    <h3 className="text-lg font-bold text-slate-800">{value}</h3>
+                    <p className="text-xs text-slate-500 uppercase tracking-wider">{label}</p>
+                </div>
+            );
+        }
+
+        function FeatureCard({ icon, title, desc }) {
+            return (
+                <div className="bg-white p-8 rounded-3xl shadow-sm border border-slate-100 hover:shadow-xl transition-all duration-300">
+                    <div className="w-14 h-14 bg-emerald-50 rounded-2xl flex items-center justify-center mb-6">
+                         {icon && React.cloneElement(icon, { size: 32 })}
+                    </div>
+                    <h3 className="text-2xl font-bold text-slate-800 mb-3 font-serif">{title}</h3>
+                    <p className="text-slate-600 text-sm">{desc}</p>
+                </div>
+            );
+        }
+
+        function RegistrationForm({ showNotification, setActiveTab }) {
+            const [loading, setLoading] = useState(false);
+            const [file, setFile] = useState(null);
+            const [formData, setFormData] = useState({ nim: '', nama: '', prodi: '', tema: '', lokasi: '', phone: '' });
+
+            const FACULTIES = ["Fakultas Keagamaan Islam", "Fakultas Matematika & Komputer", "Fakultas Teknologi Industri", "Fakultas Ekonomi"];
+            const THEMES = ["Teknologi Tepat Guna & AI", "Digitalisasi UMKM", "Konservasi Lingkungan", "Edukasi Sains Pesantren", "Kesehatan Masyarakat"];
+
+            const handleSubmit = async (e) => {
+                e.preventDefault();
+                setLoading(true);
+                try {
+                    if (!file) throw new Error("Wajib upload Proposal Ringkas (PDF)!");
+                    await submitToGoogle('register', formData, file);
+                    showNotification("Alhamdulillah! Pendaftaran Berhasil & Proposal Terkirim.");
+                    setActiveTab('home');
+                } catch (error) {
+                    showNotification(error.message, "error");
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            return (
+                <div className="max-w-4xl mx-auto bg-white rounded-3xl shadow-xl overflow-hidden animate-slide-up border border-slate-100">
+                    <div className="bg-gradient-to-r from-emerald-900 to-teal-800 p-8 text-white relative">
+                        <h2 className="text-3xl font-bold font-serif flex items-center gap-3 relative z-10"><Icon name="PenTool" /> Formulir KKN MAMUSDA</h2>
+                        <p className="text-emerald-100 mt-2 relative z-10">Data akan tersimpan otomatis di Google Sheet Database & Drive.</p>
+                    </div>
+                    <form onSubmit={handleSubmit} className="p-8 space-y-8">
+                        <div className="grid md:grid-cols-2 gap-8">
+                            <InputGroup label="NIM" value={formData.nim} onChange={e => setFormData({...formData, nim: e.target.value})} />
+                            <InputGroup label="Nama Lengkap" value={formData.nama} onChange={e => setFormData({...formData, nama: e.target.value})} />
+                        </div>
+                        <div className="grid md:grid-cols-2 gap-8">
+                            <div>
+                                <label className="block text-sm font-semibold mb-2">Program Studi</label>
+                                <select className="w-full px-4 py-3.5 rounded-xl border border-slate-200 bg-slate-50" required onChange={e => setFormData({...formData, prodi: e.target.value})}>
+                                    <option value="">Pilih Prodi...</option>
+                                    {FACULTIES.map((f, i) => <optgroup key={i} label={f}><option value={`${f}-Prodi`}>{f}</option></optgroup>)}
+                                </select>
+                            </div>
+                            <InputGroup label="No WhatsApp" value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} />
+                        </div>
+                        <div className="bg-emerald-50/50 p-6 rounded-2xl border border-emerald-100">
+                            <label className="block text-lg font-bold text-emerald-900 mb-4 font-serif">Tema Sains & Teknologi</label>
+                            <div className="space-y-3">
+                                {THEMES.map((theme, idx) => (
+                                    <label key={idx} className="flex items-center space-x-3 cursor-pointer p-3 rounded-lg hover:bg-white hover:shadow-sm transition-all">
+                                        <input type="radio" name="tema" value={theme} required onChange={e => setFormData({...formData, tema: e.target.value})} className="text-emerald-600 focus:ring-emerald-500" />
+                                        <span className="text-slate-700">{theme}</span>
+                                    </label>
+                                ))}
+                            </div>
+                        </div>
+                        <div>
+                            <label className="block text-sm font-semibold mb-2">Upload Proposal (PDF, Max 2MB)</label>
+                            <div className="border-2 border-dashed border-slate-300 rounded-2xl p-8 text-center hover:bg-slate-50 relative group">
+                                <input type="file" accept=".pdf" onChange={(e) => setFile(e.target.files[0])} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+                                <div className="flex flex-col items-center justify-center">
+                                    <Icon name="UploadCloud" className={`w-12 h-12 mb-3 ${file ? 'text-emerald-600' : 'text-slate-400'}`} />
+                                    <p className="text-sm font-medium">{file ? file.name : "Klik atau geser file PDF ke sini"}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="submit" disabled={loading} className="w-full py-5 rounded-2xl font-bold text-lg text-white bg-emerald-600 hover:bg-emerald-500 shadow-xl transition-all">
+                            {loading ? 'Mengirim Data...' : 'Kirim Pendaftaran'}
+                        </button>
+                    </form>
+                </div>
+            );
+        }
+
+        function InputGroup({ label, value, onChange }) {
+            return (
+                <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-2">{label}</label>
+                    <input type="text" required value={value} onChange={onChange} className="w-full px-4 py-3.5 rounded-xl border border-slate-200 focus:border-emerald-500 outline-none bg-slate-50" />
+                </div>
+            );
+        }
+
+        function DescriptionLogbook({ showNotification }) {
+            const [loading, setLoading] = useState(false);
+            const [newLog, setNewLog] = useState({ title: '', desc: '', analysis: '', nim: '' });
+            const [logs, setLogs] = useState([]);
+
+            const handleAddLog = async (e) => {
+                e.preventDefault();
+                setLoading(true);
+                try {
+                    await submitToGoogle('logbook', newLog);
+                    setLogs([{id: Date.now(), ...newLog, date: new Date().toLocaleDateString()}, ...logs]);
+                    setNewLog({ title: '', desc: '', analysis: '', nim: newLog.nim });
+                    showNotification("Logbook tersimpan!");
+                } catch (error) {
+                    showNotification("Gagal menyimpan.", "error");
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            return (
+                <div className="grid lg:grid-cols-3 gap-8">
+                    <div className="lg:col-span-2 bg-white rounded-3xl shadow-sm border border-slate-100 p-8">
+                        <h2 className="text-2xl font-bold mb-6 font-serif flex items-center gap-3"><Icon name="FileText" className="text-emerald-600"/> Logbook Harian</h2>
+                        <form onSubmit={handleAddLog} className="space-y-5">
+                            <InputGroup label="NIM" value={newLog.nim} onChange={e => setNewLog({...newLog, nim: e.target.value})} />
+                            <InputGroup label="Judul Aktivitas" value={newLog.title} onChange={e => setNewLog({...newLog, title: e.target.value})} />
+                            <div>
+                                <label className="block text-sm font-medium mb-1">Deskripsi</label>
+                                <textarea rows="3" required value={newLog.desc} onChange={e => setNewLog({...newLog, desc: e.target.value})} className="w-full p-4 rounded-xl border border-slate-200 outline-none bg-slate-50"></textarea>
+                            </div>
+                            <div className="bg-indigo-50 p-6 rounded-2xl border border-indigo-100">
+                                <label className="block text-sm font-bold text-indigo-900 mb-2">Analisis Sains (Wajib)</label>
+                                <textarea rows="3" required value={newLog.analysis} onChange={e => setNewLog({...newLog, analysis: e.target.value})} className="w-full p-4 rounded-xl border border-indigo-200 outline-none bg-white"></textarea>
+                            </div>
+                            <button type="submit" disabled={loading} className="w-full py-4 bg-slate-800 text-white rounded-xl font-bold">
+                                {loading ? 'Menyimpan...' : 'Simpan Logbook'}
+                            </button>
+                        </form>
+                    </div>
+                    <div className="space-y-6">
+                        <div className="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-3xl p-8 text-white shadow-xl">
+                            <h3 className="font-bold text-xl mb-2 font-serif">Status Sinkronisasi</h3>
+                            <p className="text-emerald-100 text-sm">Terhubung ke Database</p>
+                        </div>
+                        <div className="bg-white rounded-3xl p-6 border border-slate-100">
+                            <h3 className="font-bold mb-4">Riwayat Sesi Ini</h3>
+                            {logs.map(log => (
+                                <div key={log.id} className="border-b border-slate-50 pb-3 mb-3 last:border-0">
+                                    <h4 className="font-semibold text-sm">{log.title}</h4>
+                                    <p className="text-xs text-slate-500">{log.date}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        function GuideBook() {
+            return (
+                <div className="max-w-5xl mx-auto space-y-12 animate-fade-in pb-10">
+                    <div className="text-center">
+                        <h2 className="text-4xl font-bold font-serif">Panduan KKN MAMUSDA</h2>
+                        <div className="w-20 h-1.5 bg-emerald-500 mx-auto rounded-full mt-4 mb-4"></div>
+                    </div>
+                    <div className="grid md:grid-cols-2 gap-8">
+                        <GuideCard number="01" title="Fase Inisiasi Sains" content="Pemetaan potensi desa menggunakan data saintifik." />
+                        <GuideCard number="02" title="Digitalisasi Proposal" content="Upload proposal PDF melalui aplikasi ini." />
+                        <GuideCard number="03" title="Logbook Realtime" content="Isi kegiatan harian dengan analisis sains wajib." />
+                        <GuideCard number="04" title="Publikasi Mendunia" content="Luaran berupa Artikel Ilmiah atau Produk HKI." />
+                    </div>
+                </div>
+            );
+        }
+
+        function GuideCard({ number, title, content }) {
+            return (
+                <div className="bg-white p-8 rounded-3xl shadow-sm border border-slate-100 flex items-start gap-6">
+                    <div className="text-5xl font-black text-slate-100 font-serif">{number}</div>
+                    <div>
+                        <h3 className="text-xl font-bold text-emerald-900 mb-3">{title}</h3>
+                        <p className="text-slate-600 text-sm">{content}</p>
+                    </div>
+                </div>
+            );
+        }
+
+        // --- 5. RENDER APLIKASI (Dengan Try-Catch agar tidak blank) ---
+        try {
+            const root = ReactDOM.createRoot(document.getElementById('root'));
+            root.render(<App />);
+        } catch (error) {
+            console.error(error);
+            document.getElementById('loading-status').innerHTML = 
+              `<div style="color:red; background:#fee2e2; padding:10px;">Gagal merender aplikasi: ${error.message}</div>`;
+        }
+    </script>
+</body>
+</html>
